@@ -1,11 +1,12 @@
 \documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,fancysections,titlepage]{polytechnique}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
 \usepackage[scaled]{helvet}
 \renewcommand{\familydefault}{\sfdefault}
 \usepackage{microtype}
-\usepackage[margin=1.7cm]{geometry}
+\geometry{margin=1.7cm}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{enumitem}
@@ -16,32 +17,17 @@
 \setlength{\parskip}{0.38em}
 \setlength{\emergencystretch}{2em}
 
+\title{Presentation Review}
+\subtitle{``How different graph structures change ProxSkip performance?''\\[0.6em]
+APM 51178: Collaborative Learning | Cycle Ing\'enieur 3A}
+\author{Group 3: Nicolas Mourier, Anh-Mai, Samuel, Ivann KAMDEM}
+\date{December 7, 2026}
+
 \begin{document}
-
-\begin{titlepage}
-\thispagestyle{empty}
-\centering
-\vspace*{1.2cm}
-{\large\bfseries \'ECOLE POLYTECHNIQUE}\\[0.25cm]
-{\normalsize Cycle Ing\'enieur 3A \,|\, P\'eriode 1}\\[0.15cm]
-{\normalsize APM 51178: Collaborative Learning}
-
-\vspace{2.6cm}
-\rule{\linewidth}{0.8pt}\\[0.55cm]
-{\LARGE\bfseries Presentation Review}\\[0.35cm]
-{\Large ``How different graph structures change ProxSkip performance?''}\\[0.35cm]
-\rule{\linewidth}{0.8pt}
-
-\vspace{2.2cm}
-{\large\bfseries Group 3}\\[0.35cm]
-{\normalsize Nicolas Mourier \quad$\cdot$\quad Anh-Mai \quad$\cdot$\quad Samuel \quad$\cdot$\quad Ivann KAMDEM}
-
-\vfill
-{\normalsize December 7, 2026}
-\vspace*{0.8cm}
-\end{titlepage}
-
-\setcounter{page}{1}
+\pagenumbering{gobble}
+\maketitle
+\pagenumbering{arabic}
+\pagestyle{plain}
 
 \section*{1. Setting and Presentation Scope}
 This note reviews the oral presentation by Group 4 in APM 51178, titled \emph{``How different graph structures change ProxSkip performance?''}. Rather than summarizing a single article in isolation, the presenters combined the ProxSkip paper (which studies communication skipping to reduce decentralized training overhead) with a second study on graph topology and clique structure, and backed their talk with their own experimental benchmark. They framed decentralized learning as minimizing a global objective $\frac{1}{n}\sum_{v} f_v(x)$ across $n$ clients placed at the nodes of a communication graph $G$, with no central coordinator and only neighbor-to-neighbor exchanges. Their presentation followed four clear stages: the problem setting and synthetic dataset construction, the ProxSkip mechanism and evaluation protocol, the empirical comparison across topologies, and a dedicated critique of the paper's theoretical communication-rate claim.
