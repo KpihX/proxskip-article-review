@@ -13,44 +13,68 @@
 
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.4em}
+\setlength{\parskip}{0.38em}
 \setlength{\emergencystretch}{2em}
 
-\title{ProxSkip under graph topology: a critical reading note}
-\author{Ivann Harold KAMDEM POUOKAM}
-\date{APM 51178, December 2026}
-
 \begin{document}
-\maketitle
 
-\section*{1. Setting and question}
-Decentralized learning spreads a global objective $\frac{1}{n}\sum_{v} f_v(x)$ over $n$ clients placed at the nodes of a communication graph $G$. Each client owns a private dataset and sees only its neighbours' messages; there is no coordinator. The practical bottleneck is communication: exchanging a full model vector at every step is often more expensive than the local gradient step itself. ProxSkip asks whether local steps can provably reduce the number of communication rounds without destroying convergence. This note summarises the mechanism, reports the protocol and findings of our reproduction, and lists the points that remain open.
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.2cm}
+{\large\bfseries \'ECOLE POLYTECHNIQUE}\\[0.25cm]
+{\normalsize Cycle Ing\'enieur 3A \,|\, P\'eriode 1}\\[0.15cm]
+{\normalsize APM 51178: Collaborative Learning}
 
-\section*{2. What the paper says}
-ProxSkip flips a coin at each iteration. With probability $p$ the clients communicate and average their models through a mixing matrix $W$; otherwise they take a local gradient step. A correction term $h_i$ accumulates the difference between a client's own update and the neighbours' average, so the local steps remain meaningful under data heterogeneity. The authors prove that under $L$-smoothness, $\mu$-strong convexity and spectral conditions on $W$, the squared distance to the optimum after $T$ steps is bounded by a product of two factors: a loss term governed by $\gamma = 1/L$ and $\mu$, and a network term governed by the communication probability $p$ and the spectral gap $\delta$ of $W$. The optimal rate is $p^{\star} \propto 1/\sqrt{\gamma\kappa}$, where $\kappa$ depends on the clients' data. Two quantities matter here: $\delta$ depends only on the graph and $\kappa$ only on the local datasets, so the theorem implies that moving the same clients to different nodes of the same graph should not change $p^{\star}$ or the convergence rate.
+\vspace{2.6cm}
+\rule{\linewidth}{0.8pt}\\[0.55cm]
+{\LARGE\bfseries Presentation Review}\\[0.35cm]
+{\Large ``How different graph structures change ProxSkip performance?''}\\[0.35cm]
+\rule{\linewidth}{0.8pt}
 
-\section*{3. Reproduction protocol}
-We generated synthetic data with three overlapping Gaussian classes and a linear softmax model on 10 features, following the paper. Heterogeneity was set with a Dirichlet class-mix vector at $\alpha = 0.2$: near zero each client holds a nearly pure class, at $\alpha = 1$ mixes are random, and large $\alpha$ gives identical thirds everywhere. We chose $0.2$ because one dominant class per client is realistic. Two network sizes were used: 25 clients with 300 samples each, and 1000 clients with 80 samples each, over five seeds. Seven topologies were compared: complete graph, ring, two-dimensional torus, random 4-regular, and three clique-based graphs built by varying how class proportions differ inside each clique (diverse, homogeneous and random cliques).
+\vspace{2.2cm}
+{\large\bfseries Group 3}\\[0.35cm]
+{\normalsize Nicolas Mourier \quad$\cdot$\quad Anh-Mai \quad$\cdot$\quad Samuel \quad$\cdot$\quad Ivann KAMDEM}
 
-\section*{4. Findings}
-\paragraph{Trade-off.} The complete graph needs the fewest local updates but sends the most messages; the ring does the opposite. In wall-clock time the complete graph was about 11 percent slower than the ring once message overhead was counted, so counting updates alone is misleading.
+\vfill
+{\normalsize December 7, 2026}
+\vspace*{0.8cm}
+\end{titlepage}
 
-\paragraph{Where the topologies separate.} The median client test-loss follows the same curve for every topology, because evaluation averages all nodes and is effectively fully connected. At the 90th percentile the graphs diverge: the complete graph converges fastest and homogeneous cliques are worst. The mean squared parameter distance tells the same story: sparse graphs struggle to reach a common model.
+\setcounter{page}{1}
 
-\paragraph{Clique construction matters more than clique count.} Homogeneous cliques, where clients share nearly the same dominant class, are the worst configuration. This is the hospital analogy: if hospitals inside one country hold similar data and only one bridge links countries, convergence is slow. Diverse cliques are a good compromise on the small network; on the large network the 2D torus and random 4-regular topologies win, which is expected since both have degree four.
+\section*{1. Setting and Presentation Scope}
+This note reviews the oral presentation by Group 4 in APM 51178, titled \emph{``How different graph structures change ProxSkip performance?''}. Rather than summarizing a single article in isolation, the presenters combined the ProxSkip paper (which studies communication skipping to reduce decentralized training overhead) with a second study on graph topology and clique structure, and backed their talk with their own experimental benchmark. They framed decentralized learning as minimizing a global objective $\frac{1}{n}\sum_{v} f_v(x)$ across $n$ clients placed at the nodes of a communication graph $G$, with no central coordinator and only neighbor-to-neighbor exchanges. Their presentation followed four clear stages: the problem setting and synthetic dataset construction, the ProxSkip mechanism and evaluation protocol, the empirical comparison across topologies, and a dedicated critique of the paper's theoretical communication-rate claim.
 
-\section*{5. Critical reading}
-\begin{enumerate}[leftmargin=1.2em,itemsep=0.2em]
-  \item \textbf{The theorem's invariance claim does not survive placement changes.} We rebuilt three clusters with dominant labels in proportions 8/1/1 and rearranged them over the torus and the cliques, keeping graph, loss and spectral gap fixed. The theoretical $p^{\star}$ was not optimal in any placement, and for a fixed $p$ the communication cost varied by up to a factor of six. The reason is that $\kappa$ is not only a property of each dataset: the ordering of heterogeneous clients on the graph changes how their gradients interfere.
-  \item \textbf{Rate versus transient.} The asymptotic rate was similar across placements, but the early phase differed markedly: the network first learns the easy structure, then the hard remainder. A bound stated only on the final iterate hides this transient cost.
-  \item \textbf{Scope of the theory.} Strong convexity and a linear model keep the proof clean, but they exclude the nonconvex models and the client drift that motivate federated learning in practice.
-  \item \textbf{Synthetic evidence.} The Gaussian generator gives full control over $\alpha$, yet real medical data have label noise and covariate shift that a three-class mixture cannot reproduce.
+\section*{2. How the Team Presented ProxSkip}
+The presenters introduced ProxSkip as a randomized scheme for skipping costly communication rounds. At each step, the algorithm flips a coin with probability $p$: with probability $p$ clients average their models with neighbors through a mixing matrix $W$, and otherwise they perform a local gradient step. For example, over $T = 2000$ iterations with $p = 0.2$, clients communicate about $400$ times on average. To prevent local updates from drifting under data heterogeneity, each client maintains a correction vector $h_i$ (initialized at zero) that tracks the gap between its local update and the neighborhood average. The team highlighted the paper's fixed-point intuition: $h_i$ converges to the local gradient at the optimum $x^\star$, so the combined update vanishes at $x^\star$.
+
+They then presented the paper's convergence bound under $L$-smoothness, $\mu$-strong convexity, and spectral conditions on $W$: the squared distance to $x^\star$ after $T$ steps splits into an optimization factor depending on $\gamma = 1/L$ and $\mu$, and a network factor depending on $p$ and the spectral gap $\delta$ of $W$. This yields an optimal communication probability $p^{\star} \propto 1/\sqrt{\gamma\kappa}$, where $\delta$ depends only on the graph and $\kappa$ only on client data. Crucially, the presenters pointed out an implicit invariance in this theorem: moving the same clients to different vertices of the same graph should leave $p^{\star}$ and the communication cost unchanged.
+
+\section*{3. Their Experimental Protocol}
+To test how topology affects ProxSkip, the team did not use a raw real-world dataset; instead, they used the synthetic generator from FLamby so they could control heterogeneity, network size, and samples per client directly. They generated three overlapping Gaussian classes with 10 features and trained a linear softmax classifier across five random seeds. Heterogeneity was controlled via a Dirichlet class-proportion vector with parameter $\alpha = 0.2$: as they illustrated visually, $\alpha = 0.01$ produces nearly pure single-class clients, $\alpha = 1$ gives random mixtures, and large $\alpha$ yields uniform thirds, whereas $\alpha = 0.2$ reflects a realistic setting with one dominant class per client.
+
+They ran experiments at two scales: a small network of $25$ clients ($300$ samples each) and a large network of $1000$ clients ($80$ samples each). Seven topologies were compared: four standard graphs (complete graph, ring, 2D torus, and random $4$-regular graph) and three clique-based graphs where nodes inside each clique are fully connected and cliques are linked by single bridges. Following the clique paper, they constructed diverse cliques (matching the global class distribution inside each clique), homogeneous cliques (grouping clients with similar dominant labels), and random cliques. Progress was tracked via local updates and total model messages needed to reach a $95\%$ target loss.
+
+\section*{4. Main Results Reported by the Team}
+\paragraph{Updates versus messages.} Among the four standard graphs, the complete graph required the fewest local updates but the most messages, while the ring did the opposite. The presenters stressed an important practical finding: once message overhead was accounted for in wall-clock time, the complete graph was roughly $11\%$ slower than the ring, showing that iteration counts alone can be misleading.
+
+\paragraph{Choice of evaluation metric.} The team showed that the median client test loss follows almost the same curve for all seven topologies, because averaging across all nodes at evaluation time effectively acts like a fully connected graph. Differentiation only appeared under stricter metrics: the 90th-percentile client test loss and the mean squared parameter distance between clients clearly separated fast-mixing graphs (complete) from sparse or poorly clustered ones.
+
+\paragraph{Clique construction and network scale.} Homogeneous cliques were consistently the worst topology. The presenters gave a clear hospital analogy: if hospitals inside the same country share similar patient distributions and only one bridge connects countries, global consensus is very slow. Diverse cliques offered a strong compromise on the $25$-client network, while on the $1000$-client network the 2D torus and random $4$-regular graphs performed best, which the team noted is consistent with both having degree four.
+
+\paragraph{Testing placement invariance.} In the final part of their talk, the presenters tested the paper's invariance claim directly by creating three client clusters with $80/10/10$ dominant-label splits and rearranging them across both the 2D torus and the clique graphs while keeping the graph, loss, and spectral gap $\delta$ fixed. Their experiments revealed two concrete discrepancies: first, the theoretical $p^{\star}$ was not optimal in practice; second, at a fixed $p$ (for instance $p^{\star}/32$ to reach accuracy $10^{-6}$), changing client placement altered the communication cost by up to a factor of six. They also observed that the asymptotic rate remained similar across placements, with the gap concentrated in the early transient phase where the network learns easy structure before resolving harder cross-cluster differences.
+
+\section*{5. Critical Assessment of the Presentation and Study}
+The team delivered a well-structured and convincing empirical study. Their visual explanation of Dirichlet $\alpha$, the fixed-point intuition behind $h_i$, the hospital analogy for homogeneous cliques, and their placement-rearrangement test all connected the theory directly to concrete experiments. Four limitations nevertheless remain open in their analysis and in the underlying paper:
+\begin{enumerate}[leftmargin=1.2em,itemsep=0.18em]
+  \item \textbf{Lack of a placement-aware bound:} Their placement experiment cleanly falsified the practical invariance of $p^{\star}$, but the talk stopped at the empirical observation without proposing how $\kappa$ should be modified to capture client-to-node alignment.
+  \item \textbf{Transient versus asymptotic analysis:} As they noted, the $6\times$ communication gap arises during the initial transient phase, which standard asymptotic bounds on the final iterate fail to capture.
+  \item \textbf{Convex linear scope:} Sticking to a linear softmax model under strong convexity matches the paper's assumptions, but leaves open how ProxSkip's correction $h_i$ behaves under nonconvex deep models and stronger client drift.
+  \item \textbf{Synthetic data only:} While FLamby's Gaussian generator gave clean control over $\alpha$, real medical federated datasets exhibit label noise, feature shift, and unbalanced client sizes that a three-class Gaussian mixture does not capture.
 \end{enumerate}
 
-\section*{6. Suggestions}
-Placement-aware rates should be derived, replacing a single $\kappa$ by a term coupling class-mix and graph communities, so that $p^{\star}$ can be chosen from the arrangement rather than from the graph alone. The protocol should be repeated on a real federated benchmark and with a nonconvex model, reporting the 90th percentile and the wall-clock time next to the iteration count. An adaptive $p$ schedule, high at the start to learn structure and lower once $h_i$ has converged, is a natural next experiment.
-
-\section*{7. Conclusion}
-ProxSkip delivers its promise: local steps plus a correction keep communication low without losing the rate. Our reproduction confirms the trade-off, but shows that the optimal communication probability is not a graph invariant. The interesting question is no longer whether skipping works, but where to skip and for whom.
+\section*{6. Suggestions and Conclusion}
+To push the team's findings further, three follow-ups stand out: (i) derive a placement-aware communication rate replacing the graph-agnostic $\kappa$ with a term coupling intra-community label heterogeneity and graph cuts; (ii) repeat their benchmark on a real medical FLamby dataset with a nonconvex model, systematically reporting 90th-percentile loss and wall-clock time alongside updates; and (iii) test an adaptive schedule for $p$ that communicates more often during the early transient phase and skips more aggressively once $h_i$ has stabilized. Overall, the presenters clearly showed that ProxSkip's local steps and control variates work as promised, while demonstrating experimentally that \emph{where} heterogeneous clients sit on the graph matters almost as much as the graph topology itself.
 
 \end{document}
