@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Ignore all build debris except final PDF deliverables
+build/*
+!build/*.pdf
